@@ -1,0 +1,8 @@
+build
+**/*.egg-info
+**/__pycache__
+.settings
+/.pytest_cache/
+/.mypy_cache/
+.pydevproject
+.project
