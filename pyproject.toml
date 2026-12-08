@@ -16,7 +16,10 @@ where = ["src"]
 [tool.mypy]
 mypy_path = "src"
 
-[tool.pytest]
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
 minversion = "9.0"
 pythonpath = ["src"]
 testpaths = ["tests"]

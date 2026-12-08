@@ -82,3 +82,39 @@ be extracted with regular expressions.
 - In the future, a function `parse_ihex` will be added. It is probably easiest
 to port avrdis' code to python.
 
+
+## Implementation decisions (avrdys-parser)
+
+Decisions made during implementation for points the draft left open:
+
+- **Conflict policy for multi-word instructions**: a continuation word
+  is only consumed from a bare `<addr> <word>` line. If the next line
+  carries instruction text (or a label plus text), the pending
+  instruction is left truncated and a warning is recorded; the
+  conflicting line is parsed as its own instruction. The example
+  listing contains such a case (`lds r0, 0x71` at 0x4044 followed by
+  `rcall L1148` at 0x4046).
+- **Occupied extent**: `object_extent(obj)` (in `avrdys.program`)
+  defines how many bytes an object occupies: for instructions the
+  words actually collected (equal to the static `size` when intact,
+  smaller when truncated), for `Undecoded` the length of `data`, for
+  comments zero. Address lookup and contiguity checks use this, so
+  the file's own layout stays authoritative.
+- **`.dw` lines** (avrdis's marker for undecodable data) become
+  `Undecoded` objects silently -- no warning.
+- **Label resolution failures** (reference to an undefined label) and
+  operand parse errors turn the line into `Undecoded` data plus a
+  warning; the parse never aborts. Duplicate labels are the one fatal
+  error (ValueError), since they indicate a broken listing.
+- **`Undecoded.data` is little-endian**, conforming with hex files and
+  AVR byte order.
+- **Standalone comments** are attached to the address of the next
+  object (or, for trailing comments, the end of the previous one);
+  inline comments sit at the address of the object they follow.
+- **Operand text parsing** lives on the argument classes
+  (`from_text`); instruction group classes compose them in
+  `from_text` classmethods, so adding a mnemonic is one small class.
+- **File layout**: `avrdys/arguments.py` (operands),
+  `avrdys/instructions.py` (instruction model + registry),
+  `avrdys/program.py` (Program, AddressedObject, Label, Comment,
+  Undecoded), `avrdys/parser.py` (parse_avrdis).
